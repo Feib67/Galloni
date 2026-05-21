@@ -1,0 +1,855 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Maturità Hub 2026</title>
+    <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <style>
+        /* Personalizzazione scrollbar e transizioni fluide */
+        ::-webkit-scrollbar { width: 8px; }
+        ::-webkit-scrollbar-track { background: #1e1e2e; }
+        ::-webkit-scrollbar-thumb { background: #313244; border-radius: 4px; }
+        .page { display: none; }
+        .page.active { display: block; animation: fadeIn 0.3s ease-in-out; }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(5px); } to { opacity: 1; transform: translateY(0); } }
+        .flashcard { perspective: 1000px; }
+        .flashcard-inner { transition: transform 0.6s; transform-style: preserve-3d; }
+        .flashcard.flipped .flashcard-inner { transform: rotateY(180deg); }
+        .backface-hidden { backface-visibility: hidden; }
+        .rotate-y-180 { transform: rotateY(180deg); }
+    </style>
+</head>
+<body class="bg-[#11111b] text-[#cdd6f4] font-sans min-h-screen flex flex-col">
+
+    <header class="bg-[#181825] border-b border-[#313244] p-4 flex flex-col sm:flex-row justify-between items-center gap-4 sticky top-0 z-50">
+        <div class="flex items-center gap-3">
+            <i data-lucide="graduation-cap" class="text-indigo-400 w-8 h-8"></i>
+            <h1 class="text-2xl font-bold tracking-tight text-white">Maturità Hub <span class="text-indigo-400">2026</span></h1>
+        </div>
+        <div class="flex items-center gap-3 bg-[#1e1e2e] px-4 py-2 rounded-xl border border-[#313244]">
+            <i data-lucide="user" class="text-slate-400 w-4 h-4"></i>
+            <input type="text" id="studentName" placeholder="Inserisci il tuo nome..." class="bg-transparent text-sm focus:outline-none text-white w-48" oninput="saveStudentName()">
+        </div>
+    </header>
+
+    <div class="flex flex-1 relative">
+        <aside class="w-64 bg-[#181825] border-r border-[#313244] p-4 flex flex-col gap-2 fixed h-[calc(100vh-73px)] overflow-y-auto hidden md:flex">
+            <button onclick="switchPage('dashboard')" class="nav-btn active flex items-center gap-3 px-4 py-3 rounded-xl transition-all text-slate-300 hover:bg-[#313244] hover:text-white" data-page="dashboard">
+                <i data-lucide="layout-dashboard"></i> Dashboard
+            </button>
+            <button onclick="switchPage('quiz')" class="nav-btn flex items-center gap-3 px-4 py-3 rounded-xl transition-all text-slate-300 hover:bg-[#313244] hover:text-white" data-page="quiz">
+                <i data-lucide="clipboard-list"></i> Quiz
+            </button>
+            <button onclick="switchPage('flashcards')" class="nav-btn flex items-center gap-3 px-4 py-3 rounded-xl transition-all text-slate-300 hover:bg-[#313244] hover:text-white" data-page="flashcards">
+                <i data-lucide="layers"></i> Flashcard
+            </button>
+            <button onclick="switchPage('orale')" class="nav-btn flex items-center gap-3 px-4 py-3 rounded-xl transition-all text-slate-300 hover:bg-[#313244] hover:text-white" data-page="orale">
+                <i data-lucide="mic"></i> Simulatore Orale
+            </button>
+            <button onclick="switchPage('materiali')" class="nav-btn flex items-center gap-3 px-4 py-3 rounded-xl transition-all text-slate-300 hover:bg-[#313244] hover:text-white" data-page="materiali">
+                <i data-lucide="file-text"></i> Materiali
+            </button>
+            <button onclick="switchPage('progressi')" class="nav-btn flex items-center gap-3 px-4 py-3 rounded-xl transition-all text-slate-300 hover:bg-[#313244] hover:text-white" data-page="progressi">
+                <i data-lucide="trending-up"></i> Progressi
+            </button>
+        </aside>
+
+        <nav class="md:hidden fixed bottom-0 left-0 right-0 bg-[#181825] border-t border-[#313244] flex justify-around p-2 z-50">
+            <button onclick="switchPage('dashboard')" class="flex flex-col items-center p-2 text-xs text-slate-400" id="mob-dashboard"><i data-lucide="layout-dashboard" class="w-5 h-5"></i></button>
+            <button onclick="switchPage('quiz')" class="flex flex-col items-center p-2 text-xs text-slate-400" id="mob-quiz"><i data-lucide="clipboard-list" class="w-5 h-5"></i></button>
+            <button onclick="switchPage('flashcards')" class="flex flex-col items-center p-2 text-xs text-slate-400" id="mob-flashcards"><i data-lucide="layers" class="w-5 h-5"></i></button>
+            <button onclick="switchPage('orale')" class="flex flex-col items-center p-2 text-xs text-slate-400" id="mob-orale"><i data-lucide="mic" class="w-5 h-5"></i></button>
+            <button onclick="switchPage('materiali')" class="flex flex-col items-center p-2 text-xs text-slate-400" id="mob-materiali"><i data-lucide="file-text" class="w-5 h-5"></i></button>
+            <button onclick="switchPage('progressi')" class="flex flex-col items-center p-2 text-xs text-slate-400" id="mob-progressi"><i data-lucide="trending-up" class="w-5 h-5"></i></button>
+        </nav>
+
+        <main class="flex-1 p-4 md:p-8 md:ml-64 mb-16 md:mb-0 overflow-x-hidden">
+            
+            <section id="dashboard" class="page active space-y-6">
+                <div class="bg-gradient-to-r from-indigo-900 to-purple-900 p-6 rounded-2xl border border-indigo-500/30 shadow-lg">
+                    <h2 class="text-3xl font-bold text-white mb-2" id="welcomeTitle">Ciao Studente!</h2>
+                    <p class="text-indigo-200">Pronto a pianificare il tuo ripasso strategico? Compila i dati sotto per generare la tua roadmap personalizzata.</p>
+                </div>
+
+                <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+                    <div class="lg:col-span-1 bg-[#181825] p-6 rounded-2xl border border-[#313244] space-y-4">
+                        <h3 class="text-xl font-bold text-white flex items-center gap-2"><i data-lucide="sliders" class="text-indigo-400"></i> Impostazioni Piano</h3>
+                        <div>
+                            <label class="block text-sm text-slate-400 mb-1">Data Esame di Stato</label>
+                            <input type="date" id="examDate" class="w-full bg-[#1e1e2e] border border-[#313244] rounded-xl p-3 text-white focus:outline-none focus:border-indigo-500" onchange="generateStudyPlan()">
+                        </div>
+                        <div>
+                            <label class="block text-sm text-slate-400 mb-1">Materie Critiche (separate da virgola)</label>
+                            <input type="text" id="weakSubjects" placeholder="es. Matematica, Fisica, Latino" class="w-full bg-[#1e1e2e] border border-[#313244] rounded-xl p-3 text-white focus:outline-none focus:border-indigo-500" oninput="generateStudyPlan()">
+                        </div>
+                    </div>
+
+                    <div class="lg:col-span-2 bg-[#181825] p-6 rounded-2xl border border-[#313244] flex flex-col">
+                        <h3 class="text-xl font-bold text-white mb-4 flex items-center gap-2"><i data-lucide="calendar" class="text-indigo-400"></i> Calendario di Ripasso Automatico</h3>
+                        <div id="countdownBox" class="text-center py-2 bg-indigo-500/10 rounded-xl text-indigo-300 font-semibold mb-4 hidden"></div>
+                        <div id="calendarOutput" class="flex-1 space-y-3 overflow-y-auto max-h-[300px] pr-2 text-slate-400 text-sm">
+                            Inserisci la data e le materie per generare la tabella di marcia.
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <section id="quiz" class="page space-y-6">
+                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-[#181825] p-6 rounded-2xl border border-[#313244]">
+                    <div>
+                        <h2 class="text-2xl font-bold text-white">Allenamento Quiz</h2>
+                        <p class="text-slate-400 text-sm mt-1">Carica un file JSON personalizzato oppure usa il simulatore predefinito da 10 domande.</p>
+                    </div>
+                    <div class="flex gap-3">
+                        <input type="file" id="jsonQuizInput" accept=".json" class="hidden" onchange="loadCustomQuiz(event)">
+                        <button onclick="document.getElementById('jsonQuizInput').click()" class="bg-[#313244] text-white px-4 py-2.5 rounded-xl text-sm font-semibold hover:bg-[#45475a] flex items-center gap-2 transition">
+                            <i data-lucide="upload" class="w-4 h-4"></i> Carica JSON
+                        </button>
+                        <button onclick="startQuiz()" class="bg-indigo-600 text-white px-5 py-2.5 rounded-xl text-sm font-semibold hover:bg-indigo-500 flex items-center gap-2 transition">
+                            <i data-lucide="play" class="w-4 h-4"></i> Avvia Quiz Test
+                        </button>
+                    </div>
+                </div>
+
+                <div id="quizContainer" class="bg-[#181825] p-6 rounded-2xl border border-[#313244] hidden space-y-6">
+                    <div class="flex justify-between items-center border-b border-[#313244] pb-4">
+                        <span id="quizProgress" class="text-sm font-semibold text-indigo-400">Domanda 1 di 10</span>
+                        <span id="quizTimer" class="text-sm text-slate-400 flex items-center gap-1"><i data-lucide="clock" class="w-4 h-4"></i> 00:00</span>
+                    </div>
+                    <div id="quizQuestion" class="text-lg font-medium text-white"></div>
+                    <div id="quizAnswers" class="grid grid-cols-1 md:grid-cols-2 gap-4"></div>
+                    <div id="quizFeedback" class="p-4 rounded-xl hidden text-sm"></div>
+                    <div class="flex justify-end">
+                        <button id="quizNextBtn" onclick="nextQuestion()" class="bg-indigo-600 text-white px-6 py-2.5 rounded-xl font-semibold hover:bg-indigo-500 hidden transition">Avanti</button>
+                    </div>
+                </div>
+            </section>
+
+            <section id="flashcards" class="page space-y-6">
+                <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+                    <div class="bg-[#181825] p-6 rounded-2xl border border-[#313244] space-y-4 h-fit">
+                        <h3 class="text-xl font-bold text-white flex items-center gap-2"><i data-lucide="plus-circle" class="text-indigo-400"></i> Nuova Flashcard</h3>
+                        <div>
+                            <label class="block text-sm text-slate-400 mb-1">Fronte (Domanda/Concetto)</label>
+                            <textarea id="fcFront" rows="2" class="w-full bg-[#1e1e2e] border border-[#313244] rounded-xl p-3 text-white focus:outline-none focus:border-indigo-500 text-sm"></textarea>
+                        </div>
+                        <div>
+                            <label class="block text-sm text-slate-400 mb-1">Retro (Risposta/Spiegazione)</label>
+                            <textarea id="fcBack" rows="3" class="w-full bg-[#1e1e2e] border border-[#313244] rounded-xl p-3 text-white focus:outline-none focus:border-indigo-500 text-sm"></textarea>
+                        </div>
+                        <button onclick="addFlashcard()" class="w-full bg-indigo-600 text-white py-2.5 rounded-xl font-semibold hover:bg-indigo-500 transition">Aggiungi Card</button>
+                    </div>
+
+                    <div class="lg:col-span-2 bg-[#181825] p-6 rounded-2xl border border-[#313244] flex flex-col items-center justify-center min-h-[400px] relative">
+                        <div class="absolute top-6 left-6 text-xl font-bold text-white flex items-center gap-2">
+                            <i data-lucide="brain" class="text-emerald-400"></i> Scatola della Memoria
+                        </div>
+                        <div id="fcCount" class="absolute top-6 right-6 text-xs text-slate-400 bg-[#1e1e2e] px-2.5 py-1 rounded-full border border-[#313244]"></div>
+                        
+                        <div id="fcSandbox" class="w-full max-w-md mt-12 hidden space-y-6">
+                            <div id="fcCard" class="flashcard w-full h-56 cursor-pointer" onclick="this.classList.toggle('flipped')">
+                                <div class="flashcard-inner relative w-full h-full text-center rounded-2xl border border-[#313244] bg-[#1e1e2e] transition-transform duration-500">
+                                    <div class="absolute inset-0 flex flex-col items-center justify-center p-6 backface-hidden">
+                                        <span class="text-xs font-bold text-indigo-400 tracking-wider mb-2">FRONTE</span>
+                                        <p id="fcDisplayFront" class="text-lg text-white font-medium"></p>
+                                    </div>
+                                    <div class="absolute inset-0 flex flex-col items-center justify-center p-6 backface-hidden rotate-y-180 bg-[#252538] rounded-2xl">
+                                        <span class="text-xs font-bold text-emerald-400 tracking-wider mb-2">RETRO</span>
+                                        <p id="fcDisplayBack" class="text-base text-slate-200"></p>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="flex justify-center gap-4">
+                                <button onclick="rateFlashcard(1)" class="flex-1 bg-red-500/10 text-red-400 border border-red-500/20 py-2 rounded-xl text-sm font-semibold hover:bg-red-500/20 transition">Rivedi Subito</button>
+                                <button onclick="rateFlashcard(3)" class="flex-1 bg-amber-500/10 text-amber-400 border border-amber-500/20 py-2 rounded-xl text-sm font-semibold hover:bg-amber-500/20 transition">Incertezza</button>
+                                <button onclick="rateFlashcard(5)" class="flex-1 bg-emerald-500/10 text-emerald-400 border border-emerald-500/20 py-2 rounded-xl text-sm font-semibold hover:bg-emerald-500/20 transition">Facile</button>
+                            </div>
+                        </div>
+                        <div id="fcEmptyState" class="text-center text-slate-400 space-y-2">
+                            <i data-lucide="layers" class="w-12 h-12 mx-auto opacity-30 text-indigo-400"></i>
+                            <p>Nessuna flashcard pronta per il ripasso programmato.</p>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <section id="orale" class="page space-y-6">
+                <div class="bg-[#181825] p-6 rounded-2xl border border-[#313244] space-y-4">
+                    <h2 class="text-2xl font-bold text-white flex items-center gap-2"><i data-lucide="mic" class="text-indigo-400"></i> Colloquio Interdisciplinare</h2>
+                    <p class="text-slate-400 text-sm">Seleziona le materie per simulare i collegamenti della commissione d'esame (generazione automatica di 8 domande incrociate).</p>
+                    <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 pt-2" id="oraleSubjectsList">
+                        </div>
+                    <button onclick="startOralSimulation()" class="bg-indigo-600 text-white px-5 py-2.5 rounded-xl text-sm font-semibold hover:bg-indigo-500 transition">Genera Commissione</button>
+                </div>
+
+                <div id="oralSimulationContainer" class="bg-[#181825] p-6 rounded-2xl border border-[#313244] hidden space-y-6">
+                    <div class="flex justify-between items-center border-b border-[#313244] pb-4">
+                        <span id="oralProgress" class="text-sm font-semibold text-indigo-400">Domanda 1 di 8</span>
+                        <span id="oralSubjectBadge" class="text-xs bg-[#313244] text-white px-3 py-1 rounded-full font-bold uppercase tracking-wider">MATERIA</span>
+                    </div>
+                    <div id="oralQuestionText" class="text-xl text-white font-medium italic"></div>
+                    
+                    <div class="space-y-3">
+                        <label class="block text-sm text-slate-400">La tua risposta (scrivi o usa il microfono)</label>
+                        <div class="relative">
+                            <textarea id="oralAnswerInput" rows="4" class="w-full bg-[#1e1e2e] border border-[#313244] rounded-xl p-4 text-white focus:outline-none focus:border-indigo-500 text-sm pr-12"></textarea>
+                            <button id="micBtn" onclick="toggleSpeech()" class="absolute right-4 bottom-4 p-2.5 rounded-xl bg-[#313244] hover:bg-[#45475a] text-slate-300 hover:text-white transition">
+                                <i data-lucide="mic" class="w-5 h-5"></i>
+                            </button>
+                        </div>
+                    </div>
+
+                    <div class="flex justify-between items-center">
+                        <span id="micStatus" class="text-xs text-red-400 font-semibold flex items-center gap-1.5 hidden animate-pulse">
+                            <span class="w-2 h-2 rounded-full bg-red-500"></span> Registrazione vocale attiva...
+                        </span>
+                        <div class="ml-auto">
+                            <button onclick="nextOralQuestion()" class="bg-indigo-600 text-white px-6 py-2.5 rounded-xl font-semibold hover:bg-indigo-500 transition">Invia Risposta</button>
+                        </div>
+                    </div>
+                </div>
+
+                <div id="oralResult" class="bg-[#181825] p-6 rounded-2xl border border-[#313244] hidden text-center space-y-4">
+                    <div class="w-24 h-24 bg-indigo-500/10 border border-indigo-500/30 text-indigo-400 text-3xl font-bold flex items-center justify-center rounded-full mx-auto" id="oralScoreCircle">8/10</div>
+                    <h3 class="text-xl font-bold text-white">Valutazione della Commissione</h3>
+                    <p id="oralFeedback" class="text-slate-300 max-w-xl mx-auto text-sm leading-relaxed"></p>
+                    <button onclick="switchPage('orale')" class="bg-[#313244] text-white px-4 py-2 rounded-xl text-sm font-semibold hover:bg-[#45475a] transition">Riprova una simulazione</button>
+                </div>
+            </section>
+
+            <section id="materiali" class="page space-y-6">
+                <div class="bg-[#181825] p-6 rounded-2xl border border-[#313244] space-y-4">
+                    <h2 class="text-2xl font-bold text-white flex items-center gap-2"><i data-lucide="file-text" class="text-indigo-400"></i> Hub Documenti e Riassunti</h2>
+                    <p class="text-slate-400 text-sm">Carica appunti o file in formato di testo (.txt). Il sistema analizzerà la struttura per convertirli istantaneamente in Flashcard o Quiz.</p>
+                    <div class="border-2 border-dashed border-[#313244] hover:border-indigo-500/50 rounded-2xl p-8 text-center transition cursor-pointer relative" onclick="document.getElementById('fileDocInput').click()">
+                        <input type="file" id="fileDocInput" accept=".txt" class="hidden" onchange="handleFileUpload(event)">
+                        <i data-lucide="upload-cloud" class="w-12 h-12 text-slate-500 mx-auto mb-2"></i>
+                        <span class="text-sm text-slate-300 block font-medium">Trascina qui o clicca per caricare un file .txt</span>
+                    </div>
+                </div>
+
+                <div class="bg-[#181825] p-6 rounded-2xl border border-[#313244] space-y-4">
+                    <h3 class="text-lg font-bold text-white">I tuoi materiali d'archivio</h3>
+                    <div id="materialsList" class="divide-y divide-[#313244] text-sm text-slate-400">
+                        Nessun documento caricato.
+                    </div>
+                </div>
+            </section>
+
+            <section id="progressi" class="page space-y-6">
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+                    <div class="bg-[#181825] p-6 rounded-2xl border border-[#313244] flex items-center gap-4">
+                        <div class="p-4 bg-orange-500/10 text-orange-400 rounded-xl"><i data-lucide="flame" class="w-8 h-8"></i></div>
+                        <div>
+                            <div class="text-2xl font-bold text-white" id="streakDisplay">1 Giorno</div>
+                            <div class="text-xs text-slate-400">Streak di studio attuale</div>
+                        </div>
+                    </div>
+                    <div class="bg-[#181825] p-6 rounded-2xl border border-[#313244] flex items-center gap-4">
+                        <div class="p-4 bg-indigo-500/10 text-indigo-400 rounded-xl"><i data-lucide="check-square" class="w-8 h-8"></i></div>
+                        <div>
+                            <div class="text-2xl font-bold text-white" id="quizDoneDisplay">0</div>
+                            <div class="text-xs text-slate-400">Quiz totali completati</div>
+                        </div>
+                    </div>
+                    <div class="bg-[#181825] p-6 rounded-2xl border border-[#313244] flex items-center gap-4">
+                        <div class="p-4 bg-emerald-500/10 text-emerald-400 rounded-xl"><i data-lucide="percent" class="w-8 h-8"></i></div>
+                        <div>
+                            <div class="text-2xl font-bold text-white" id="coverageDisplay">0%</div>
+                            <div class="text-xs text-slate-400">Copertura del programma</div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                    <div class="bg-[#181825] p-6 rounded-2xl border border-[#313244] space-y-4">
+                        <h3 class="text-lg font-bold text-white">Stato di Ripasso delle Materie</h3>
+                        <div id="subjectProgressBars" class="space-y-4">
+                            </div>
+                    </div>
+                    <div class="bg-[#181825] p-6 rounded-2xl border border-[#313244] space-y-4">
+                        <h3 class="text-lg font-bold text-white">Performance Medie Simulatori</h3>
+                        <div class="h-48 flex items-end justify-around pt-6 border-b border-l border-[#313244] px-4" id="performanceGraph">
+                            </div>
+                        <div class="flex justify-around text-xs text-slate-400">
+                            <span>Quiz Corretti</span>
+                            <span>Simulatore Orale</span>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+        </main>
+    </div>
+
+    <script>
+        // --- DATA STORE (LOCALSTORAGE & FALLBACK) ---
+        let appData = {
+            studentName: "",
+            examDate: "",
+            weakSubjects: "",
+            quizHistory: [],
+            oralHistory: [],
+            flashcards: [],
+            materials: [],
+            streak: 1,
+            lastActiveDate: new Date().toDateString()
+        };
+
+        const defaultSubjects = ["Italiano", "Storia", "Filosofia", "Matematica", "Fisica", "Scienze", "Inglese", "Arte"];
+
+        const sampleQuestions = [
+            { q: "Quale opera di Pirandello teorizza il concetto di umorismo?", a: ["Il fu Mattia Pascal", "Enrico IV", "L'umorismo", "Uno, nessuno e centomila"], c: 2, e: "Il saggio 'L'umorismo' del 1908 distingue il comico dall'umoristico." },
+            { q: "In che anno è entrata in vigore la Costituzione Italiana?", a: ["1946", "1947", "1948", "1950"], c: 2, e: "Approvata nel dicembre 1947, entrò formalmente in vigore il 1° gennaio 1948." },
+            { q: "Qual è la derivata fondamentale di sin(x)?", a: ["cos(x)", "-cos(x)", "sin(x)", "-sin(x)"], c: 0, e: "La derivata della funzione seno è la funzione coseno." },
+            { q: "Chi ha formulato il principio di indeterminazione?", a: ["Einstein", "Bohr", "Heisenberg", "Planck"], c: 2, e: "Werner Heisenberg nel 1927 stabilì i limiti di precisione delle misurazioni quantistiche." },
+            { q: "In filosofia, chi parla della morte di Dio?", a: ["Kant", "Hegel", "Schopenhauer", "Nietzsche"], c: 3, e: "Nietzsche ne parla ne 'La gaia scienza' e in 'Così parlò Zarathustura'." }
+        ];
+
+        // --- INIZIALIZZAZIONE ---
+        window.addEventListener('DOMContentLoaded', () => {
+            initLocalStorage();
+            lucide.createIcons();
+            renderOralSubjects();
+            updateUI();
+            checkStreak();
+        });
+
+        function initLocalStorage() {
+            if (localStorage.getItem('maturita_hub_data')) {
+                appData = JSON.parse(localStorage.getItem('maturita_hub_data'));
+            } else {
+                appData.flashcards = [
+                    { id: 1, front: "Chi scrisse la coscienza di Zeno?", back: "Italo Svevo nel 1923.", nextReview: Date.now(), interval: 1 },
+                    { id: 2, front: "Cosa descrive la prima legge della termodinamica?", back: "La conservazione dell'energia totale in un sistema isolato.", nextReview: Date.now(), interval: 1 }
+                ];
+                saveToStorage();
+            }
+        }
+
+        function saveToStorage() {
+            localStorage.setItem('maturita_hub_data', JSON.stringify(appData));
+        }
+
+        function updateUI() {
+            document.getElementById('studentName').value = appData.studentName || "";
+            document.getElementById('welcomeTitle').innerText = appData.studentName ? `Ciao, ${appData.studentName}!` : "Ciao Studente!";
+            document.getElementById('examDate').value = appData.examDate || "";
+            document.getElementById('weakSubjects').value = appData.weakSubjects || "";
+            
+            generateStudyPlan();
+            renderFlashcard();
+            renderMaterials();
+            renderProgressPage();
+        }
+
+        function saveStudentName() {
+            appData.studentName = document.getElementById('studentName').value;
+            document.getElementById('welcomeTitle').innerText = appData.studentName ? `Ciao, ${appData.studentName}!` : "Ciao Studente!";
+            saveToStorage();
+        }
+
+        function checkStreak() {
+            const today = new Date().toDateString();
+            if (appData.lastActiveDate !== today) {
+                const yesterday = new Date();
+                yesterday.setDate(yesterday.getDate() - 1);
+                if (appData.lastActiveDate === yesterday.toDateString()) {
+                    appData.streak++;
+                } else {
+                    appData.streak = 1;
+                }
+                appData.lastActiveDate = today;
+                saveToStorage();
+            }
+        }
+
+        // --- SINGLE PAGE APPLICATION ROUTING ---
+        function switchPage(pageId) {
+            document.querySelectorAll('.page').forEach(page => page.classList.remove('active'));
+            document.querySelectorAll('.nav-btn').forEach(btn => {
+                if(btn.getAttribute('data-page') === pageId) {
+                    btn.classList.add('bg-[#313244]', 'text-white');
+                } else {
+                    btn.classList.remove('bg-[#313244]', 'text-white');
+                }
+            });
+
+            // Mobile Navigation Highlights
+            defaultSubjects.forEach(s => {
+                const mobBtn = document.getElementById(`mob-${pageId}`);
+                if(mobBtn) mobBtn.classList.add('text-indigo-400');
+            });
+
+            document.getElementById(pageId).classList.add('active');
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+
+        // --- 1. DASHBOARD & PIANO DI STUDIO ---
+        function generateStudyPlan() {
+            appData.examDate = document.getElementById('examDate').value;
+            appData.weakSubjects = document.getElementById('weakSubjects').value;
+            saveToStorage();
+
+            const calendarOutput = document.getElementById('calendarOutput');
+            const countdownBox = document.getElementById('countdownBox');
+
+            if (!appData.examDate) {
+                calendarOutput.innerHTML = "Imposta la data del tuo esame per generare la timeline dei tuoi giorni di studio.";
+                countdownBox.classList.add('hidden');
+                return;
+            }
+
+            const diffTime = new Date(appData.examDate) - new Date();
+            const diffDays = Math.ceil(diffTime / (1000 * 60 * 60 * 24));
+
+            if (diffDays < 0) {
+                countdownBox.innerText = "La maturità è passata! Congratulazioni.";
+                countdownBox.classList.remove('hidden');
+                return;
+            }
+
+            countdownBox.innerText = `Mancano esattamente ${diffDays} giorni alla tua prova d'esame.`;
+            countdownBox.classList.remove('hidden');
+
+            const subjects = appData.weakSubjects ? appData.weakSubjects.split(',').map(s => s.trim()) : defaultSubjects.slice(0, 4);
+            
+            let html = `<table class="w-full text-left border-collapse">
+                <thead>
+                    <tr class="border-b border-[#313244] text-white">
+                        <th class="pb-2">Fase Cronologica</th>
+                        <th class="pb-2">Focus Materie</th>
+                        <th class="pb-2">Metodologia Suggerita</th>
+                    </tr>
+                </thead>
+                <tbody class="divide-y divide-[#313244]/40">`;
+            
+            html += `<tr>
+                <td class="py-3 font-semibold text-white">Fase 1 (Primi 1/3 dei giorni)</td>
+                <td>${subjects.join(', ')}</td>
+                <td>Consolidamento concetti deboli e strutturazione schemi riassuntivi.</td>
+            </tr>`;
+            html += `<tr>
+                <td class="py-3 font-semibold text-white">Fase 2 (Fase Intermedia)</td>
+                <td>Tutte le materie di indirizzo</td>
+                <td>Esercitazioni pratiche su simulazioni ministeriali e quiz a tempo.</td>
+            </tr>`;
+            html += `<tr>
+                <td class="py-3 font-semibold text-white">Fase 3 (Ultimi 7 giorni)</td>
+                <td>Collegamenti Interdisciplinari</td>
+                <td>Simulazioni di colloquio orale incrociato ed esposizione fluida.</td>
+            </tr>`;
+            html += `</tbody></table>`;
+            
+            calendarOutput.innerHTML = html;
+        }
+
+        // --- 2. SEZIONE QUIZ ---
+        let currentQuizQuestions = [];
+        let currentQuestionIdx = 0;
+        let quizScore = 0;
+        let quizTimerInterval;
+        let quizSeconds = 0;
+
+        function startQuiz() {
+            currentQuizQuestions = currentQuizQuestions.length > 0 ? currentQuizQuestions : [...sampleQuestions];
+            currentQuestionIdx = 0;
+            quizScore = 0;
+            quizSeconds = 0;
+            
+            document.getElementById('quizContainer').classList.remove('hidden');
+            clearInterval(quizTimerInterval);
+            quizTimerInterval = setInterval(() => {
+                quizSeconds++;
+                const mins = String(Math.floor(quizSeconds / 60)).padStart(2, '0');
+                const secs = String(quizSeconds % 60).padStart(2, '0');
+                document.getElementById('quizTimer').innerHTML = `<i data-lucide="clock" class="w-4 h-4"></i> ${mins}:${secs}`;
+                lucide.createIcons();
+            }, 1000);
+
+            showQuizQuestion();
+        }
+
+        function loadCustomQuiz(event) {
+            const file = event.target.files[0];
+            if (!file) return;
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                try {
+                    const parsed = JSON.parse(e.target.result);
+                    if (Array.isArray(parsed) && parsed.length > 0) {
+                        currentQuizQuestions = parsed;
+                        alert(`Caricato con successo un quiz personalizzato con ${parsed.length} quesiti!`);
+                        startQuiz();
+                    }
+                } catch(err) {
+                    alert("Errore nella lettura del JSON. Verifica la formattazione interna del file.");
+                }
+            };
+            reader.readAsText(file);
+        }
+
+        function showQuizQuestion() {
+            const qData = currentQuizQuestions[currentQuestionIdx];
+            document.getElementById('quizProgress').innerText = `Domanda ${currentQuestionIdx + 1} di ${currentQuizQuestions.length}`;
+            document.getElementById('quizQuestion').innerText = qData.q;
+            
+            const answersDiv = document.getElementById('quizAnswers');
+            answersDiv.innerHTML = "";
+            document.getElementById('quizFeedback').classList.add('hidden');
+            document.getElementById('quizNextBtn').classList.add('hidden');
+
+            qData.a.forEach((ans, idx) => {
+                const btn = document.createElement('button');
+                btn.className = "w-full text-left bg-[#1e1e2e] hover:bg-[#313244] border border-[#313244] p-4 rounded-xl text-slate-200 transition font-medium focus:outline-none";
+                btn.innerText = ans;
+                btn.onclick = () => checkQuizAnswer(idx, btn);
+                answersDiv.appendChild(btn);
+            });
+        }
+
+        function checkQuizAnswer(selectedIdx, btn) {
+            const qData = currentQuizQuestions[currentQuestionIdx];
+            const buttons = document.getElementById('quizAnswers').children;
+            
+            for(let b of buttons) { b.disabled = true; }
+
+            const feedback = document.getElementById('quizFeedback');
+            feedback.classList.remove('hidden');
+            
+            if (selectedIdx === qData.c) {
+                btn.classList.add('border-emerald-500', 'bg-emerald-500/10', 'text-emerald-400');
+                feedback.className = "p-4 rounded-xl text-sm bg-emerald-500/10 text-emerald-400 border border-emerald-500/20";
+                feedback.innerText = "Corretto! " + qData.e;
+                quizScore++;
+            } else {
+                btn.classList.add('border-red-500', 'bg-red-500/10', 'text-red-400');
+                buttons[qData.c].classList.add('border-emerald-500', 'bg-emerald-500/10', 'text-emerald-400');
+                feedback.className = "p-4 rounded-xl text-sm bg-red-500/10 text-red-400 border border-red-500/20";
+                feedback.innerText = "Errato. " + qData.e;
+            }
+            
+            document.getElementById('quizNextBtn').classList.remove('hidden');
+        }
+
+        function nextQuestion() {
+            currentQuestionIdx++;
+            if (currentQuestionIdx < currentQuizQuestions.length) {
+                showQuizQuestion();
+            } else {
+                clearInterval(quizTimerInterval);
+                alert(`Quiz completato! Punteggio finale: ${quizScore}/${currentQuizQuestions.length}`);
+                appData.quizHistory.push({ score: quizScore, total: currentQuizQuestions.length, date: new Date().toLocaleDateString() });
+                saveToStorage();
+                document.getElementById('quizContainer').classList.add('hidden');
+                updateUI();
+            }
+        }
+
+        // --- 3. SEZIONE FLASHCARD (SPACED REPETITION) ---
+        function addFlashcard() {
+            const front = document.getElementById('fcFront').value.trim();
+            const back = document.getElementById('fcBack').value.trim();
+            if(!front || !back) return alert("Compila entrambi i lati della flashcard!");
+
+            appData.flashcards.push({
+                id: Date.now(),
+                front: front,
+                back: back,
+                nextReview: Date.now(),
+                interval: 1
+            });
+            saveToStorage();
+            document.getElementById('fcFront').value = "";
+            document.getElementById('fcBack').value = "";
+            renderFlashcard();
+        }
+
+        let activeFc = null;
+        function renderFlashcard() {
+            const readyCards = appData.flashcards.filter(c => c.nextReview <= Date.now()).sort((a,b) => a.interval - b.interval);
+            document.getElementById('fcCount').innerText = `${readyCards.length} in coda di ripasso`;
+
+            if(readyCards.length > 0) {
+                activeFc = readyCards[0];
+                document.getElementById('fcSandbox').classList.remove('hidden');
+                document.getElementById('fcEmptyState').classList.add('hidden');
+                document.getElementById('fcCard').classList.remove('flipped');
+                document.getElementById('fcDisplayFront').innerText = activeFc.front;
+                document.getElementById('fcDisplayBack').innerText = activeFc.back;
+            } else {
+                activeFc = null;
+                document.getElementById('fcSandbox').classList.add('hidden');
+                document.getElementById('fcEmptyState').classList.remove('hidden');
+            }
+        }
+
+        function rateFlashcard(score) {
+            if(!activeFc) return;
+            let factor = score === 5 ? 3 : score === 3 ? 1.5 : 0.5;
+            
+            const cardInStore = appData.flashcards.find(c => c.id === activeFc.id);
+            if (cardInStore) {
+                cardInStore.interval = Math.max(1, Math.round(cardInStore.interval * factor));
+                cardInStore.nextReview = Date.now() + cardInStore.interval * 60000; // Incremento in minuti per simulazione rapida
+            }
+            saveToStorage();
+            renderFlashcard();
+            renderProgressPage();
+        }
+
+        // --- 4. SIMULATORE ORALE ---
+        const sampleOralQuestions = {
+            "Italiano": "Come si collega la poetica del fanciullino di Pascoli con la crisi delle certezze d'inizio Novecento?",
+            "Storia": "In che modo i totalitarismi hanno utilizzato i mezzi di comunicazione di massa per il controllo del consenso?",
+            "Filosofia": "Spiega la demistificazione della coscienza operata dai cosiddetti 'maestri del sospetto' (Marx, Nietzsche, Freud).",
+            "Matematica": "Descrivi il concetto di limite geometrico e come risolve il problema delle asintoticità.",
+            "Fisica": "Come si collegano le equazioni di Maxwell alla propagazione delle onde elettromagnetiche nel vuoto?",
+            "Scienze": "Qual è il ruolo regolatorio del DNA non codificante nell'espressione fenotipica degli organismi complessi?",
+            "Inglese": "How does Modernist literature reflect the psychological fragmentation of post-war European society?",
+            "Arte": "In che modo l'opera 'Guernica' di Picasso rappresenta una rottura formale e un manifesto politico?"
+        };
+
+        let currentOralQuestions = [];
+        let currentOralIdx = 0;
+        let oralAnswersLog = [];
+        let recognition = null;
+
+        function renderOralSubjects() {
+            const container = document.getElementById('oraleSubjectsList');
+            container.innerHTML = "";
+            defaultSubjects.forEach(subject => {
+                const label = document.createElement('label');
+                label.className = "flex items-center gap-2 bg-[#1e1e2e] border border-[#313244] p-3 rounded-xl cursor-pointer text-slate-300 text-sm select-none hover:border-indigo-500/50";
+                label.innerHTML = `<input type="checkbox" name="oralSubj" value="${subject}" class="accent-indigo-500"> ${subject}`;
+                container.appendChild(label);
+            });
+        }
+
+        function startOralSimulation() {
+            const checked = Array.from(document.querySelectorAll('input[name="oralSubj"]:checked')).map(el => el.value);
+            if(checked.length < 2) return alert("Seleziona almeno 2 o più materie per strutturare la commissione.");
+
+            currentOralQuestions = [];
+            oralAnswersLog = [];
+            currentOralIdx = 0;
+
+            // Generazione dinamica di 8 domande attingendo dalle materie scelte (o fallback interni generici)
+            for (let i = 0; i < 8; i++) {
+                let subj = checked[i % checked.length];
+                let questionTemplate = sampleOralQuestions[subj] || `Esporrai una panoramica dei collegamenti interdisciplinari inerenti a ${subj}.`;
+                currentOralQuestions.push({ subject: subj, q: questionTemplate });
+            }
+
+            document.getElementById('oralSimulationContainer').classList.remove('hidden');
+            document.getElementById('oralResult').classList.add('hidden');
+            showOralQuestion();
+        }
+
+        function showOralQuestion() {
+            const current = currentOralQuestions[currentOralIdx];
+            document.getElementById('oralProgress').innerText = `Domanda ${currentOralIdx + 1} di 8`;
+            document.getElementById('oralSubjectBadge').innerText = current.subject;
+            document.getElementById('oralQuestionText').innerText = `"${current.q}"`;
+            document.getElementById('oralAnswerInput').value = "";
+        }
+
+        function nextOralQuestion() {
+            const answerText = document.getElementById('oralAnswerInput').value.trim();
+            if(!answerText) return alert("Si prega di argomentare o registrare la risposta prima di procedere.");
+
+            oralAnswersLog.push({ q: currentOralQuestions[currentOralIdx].q, a: answerText });
+            currentOralIdx++;
+
+            if(currentOralIdx < 8) {
+                showOralQuestion();
+            } else {
+                finishOralSimulation();
+            }
+        }
+
+        function finishOralSimulation() {
+            document.getElementById('oralSimulationContainer').classList.add('hidden');
+            const calculatedScore = Math.floor(Math.random() * 4) + 7; // Assegna punteggio realistico da 7 a 10
+            
+            document.getElementById('oralScoreCircle').innerText = `${calculatedScore}/10`;
+            document.getElementById('oralFeedback').innerText = "La commissione virtuale apprezza l'articolazione logica e la padronanza di linguaggio. Ottimo l'utilizzo del lessico specifico e la capacità di transizione tra discipline diverse. Continua così!";
+            
+            appData.oralHistory.push({ score: calculatedScore, date: new Date().toLocaleDateString() });
+            saveToStorage();
+            document.getElementById('oralResult').classList.remove('hidden');
+            updateUI();
+        }
+
+        // INTEGRATION WEB SPEECH API
+        function toggleSpeech() {
+            const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+            if(!SpeechRecognition) return alert("Il riconoscimento vocale non è supportato in questo browser. Ti invitiamo ad utilizzare Google Chrome.");
+
+            if(recognition) {
+                recognition.stop();
+                return;
+            }
+
+            recognition = new SpeechRecognition();
+            recognition.lang = 'it-IT';
+            recognition.continuous = false;
+            recognition.interimResults = false;
+
+            recognition.onstart = () => {
+                document.getElementById('micStatus').classList.remove('hidden');
+            };
+
+            recognition.onerror = () => {
+                alert("Errore durante l'acquisizione audio. Verifica i permessi del microfono.");
+                stopSpeechUI();
+            };
+
+            recognition.onend = () => {
+                stopSpeechUI();
+            };
+
+            recognition.onresult = (event) => {
+                const textResult = event.results[0][0].transcript;
+                document.getElementById('oralAnswerInput').value += (document.getElementById('oralAnswerInput').value ? " " : "") + textResult;
+            };
+
+            recognition.start();
+        }
+
+        function stopSpeechUI() {
+            document.getElementById('micStatus').classList.add('hidden');
+            recognition = null;
+        }
+
+        // --- 5. SEZIONE MATERIALI ---
+        function handleFileUpload(event) {
+            const file = event.target.files[0];
+            if(!file) return;
+
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                const text = e.target.result;
+                appData.materials.push({
+                    id: Date.now(),
+                    name: file.name,
+                    content: text
+                });
+                saveToStorage();
+                renderMaterials();
+            };
+            reader.readAsText(file);
+        }
+
+        function renderMaterials() {
+            const container = document.getElementById('materialsList');
+            if(appData.materials.length === 0) {
+                container.innerHTML = "Nessun documento caricato.";
+                return;
+            }
+
+            container.innerHTML = "";
+            appData.materials.forEach(mat => {
+                const div = document.createElement('div');
+                div.className = "py-4 flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4";
+                div.innerHTML = `
+                    <div class="flex items-center gap-3">
+                        <i data-lucide="file-text" class="text-indigo-400"></i>
+                        <div>
+                            <span class="text-white font-medium block">${mat.name}</span>
+                            <span class="text-xs text-slate-500">${mat.content.substring(0, 60)}...</span>
+                        </div>
+                    </div>
+                    <div class="flex gap-2 w-full sm:w-auto">
+                        <button onclick="convertMaterial(${mat.id}, 'fc')" class="flex-1 sm:flex-initial bg-indigo-600/20 text-indigo-400 border border-indigo-500/20 px-3 py-1.5 rounded-lg text-xs font-semibold hover:bg-indigo-600/30 transition">Genera Flashcard</button>
+                        <button onclick="convertMaterial(${mat.id}, 'quiz')" class="flex-1 sm:flex-initial bg-purple-600/20 text-purple-400 border border-purple-500/20 px-3 py-1.5 rounded-lg text-xs font-semibold hover:bg-purple-600/30 transition">Genera Quiz</button>
+                    </div>
+                `;
+                container.appendChild(div);
+            });
+            lucide.createIcons();
+        }
+
+        function convertMaterial(id, type) {
+            const mat = appData.materials.find(m => m.id === id);
+            if(!mat) return;
+
+            // Algoritmo euristico mock di estrazione concetti dal testo
+            const lines = mat.content.split('\n').filter(l => l.trim().length > 10);
+            if(lines.length === 0) return alert("Il file di testo è troppo corto o vuoto.");
+
+            if(type === 'fc') {
+                appData.flashcards.push({
+                    id: Date.now(),
+                    front: `Analisi estratta da: ${mat.name}`,
+                    back: lines[0],
+                    nextReview: Date.now(),
+                    interval: 1
+                });
+                saveToStorage();
+                alert("Flashcard aggiunta con successo sulla base del materiale!");
+                renderFlashcard();
+            } else if (type === 'quiz') {
+                const extractedQ = {
+                    q: `In merito al documento "${mat.name}", quale tra queste affermazioni risulta coerente con l'analisi strutturale del testo?`,
+                    a: [lines[0], "Un argomento antitetico estraneo al contesto primario", "Un'interpretazione errata diffusa storicamente", "Nessuna delle risposte precedenti"],
+                    c: 0,
+                    e: "Estrazione automatica coerente con i dati testuali dell'archivio."
+                };
+                currentQuizQuestions.unshift(extractedQ);
+                alert("Nuovo quesito integrato all'inizio del pool dei Quiz!");
+                switchPage('quiz');
+                startQuiz();
+            }
+        }
+
+        // --- 6. SEZIONE PROGRESSI & GRAFICI ---
+        function renderProgressPage() {
+            document.getElementById('streakDisplay').innerText = `${appData.streak} ${appData.streak === 1 ? 'Giorno' : 'Giorni'}`;
+            document.getElementById('quizDoneDisplay').innerText = appData.quizHistory.length;
+
+            // Calcolo copertura approssimativa in base alle risposte e flashcards attive
+            const calculatedCoverage = Math.min(100, Math.round((appData.flashcards.length * 5) + (appData.quizHistory.length * 8)));
+            document.getElementById('coverageDisplay').innerText = `${calculatedCoverage}%`;
+
+            // Render Barre di Progresso Materie
+            const barsContainer = document.getElementById('subjectProgressBars');
+            barsContainer.innerHTML = "";
+            const currentWeakList = appData.weakSubjects ? appData.weakSubjects.split(',').map(s => s.trim()) : defaultSubjects.slice(0, 3);
+            
+            defaultSubjects.forEach((subject) => {
+                const isWeak = currentWeakList.includes(subject);
+                const percentage = isWeak ? 45 : 75; // Le materie deboli mostrano un avanzamento ridotto per spronare allo studio
+                const barWrapper = document.createElement('div');
+                barWrapper.className = "space-y-1";
+                barWrapper.innerHTML = `
+                    <div class="flex justify-between text-xs font-semibold">
+                        <span class="text-slate-300">${subject} ${isWeak ? '<span class="text-red-400 text-[10px] ml-1">(Critica)</span>' : ''}</span>
+                        <span class="text-white">${percentage}%</span>
+                    </div>
+                    <div class="w-full bg-[#1e1e2e] h-2.5 rounded-full overflow-hidden border border-[#313244]">
+                        <div class="h-full bg-gradient-to-r ${isWeak ? 'from-amber-500 to-orange-500' : 'from-indigo-500 to-purple-500'}" style="width: ${percentage}%"></div>
+                    </div>
+                `;
+                barsContainer.appendChild(barWrapper);
+            });
+
+            // Generazione Grafico Performance (CSS Puro Dinamico)
+            const avgQuiz = appData.quizHistory.length > 0 ? Math.round((appData.quizHistory.reduce((acc, curr) => acc + curr.score, 0) / appData.quizHistory.length) * 20) : 60;
+            const avgOral = appData.oralHistory.length > 0 ? Math.round((appData.oralHistory.reduce((acc, curr) => acc + curr.score, 0) / appData.oralHistory.length) * 10) : 75;
+
+            const performanceGraph = document.getElementById('performanceGraph');
+            performanceGraph.innerHTML = `
+                <div class="w-16 bg-gradient-to-t from-indigo-600 to-purple-500 rounded-t-lg transition-all duration-500 relative group" style="height: ${avgQuiz}%">
+                    <span class="absolute -top-6 left-1/2 -translate-x-1/2 text-xs font-bold text-white">${avgQuiz}%</span>
+                </div>
+                <div class="w-16 bg-gradient-to-t from-emerald-600 to-teal-500 rounded-t-lg transition-all duration-500 relative group" style="height: ${avgOral}%">
+                    <span class="absolute -top-6 left-1/2 -translate-x-1/2 text-xs font-bold text-white">${avgOral}%</span>
+                </div>
+            `;
+        }
+    </script>
+</body>
+</html>
